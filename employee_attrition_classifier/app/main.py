@@ -158,7 +158,7 @@ def load_rf_model():
 def load_xgb_model():
     """Load the XGBoost model - usually performs a bit better than RF"""
     try:
-        with open("model/final_xgb_model.pkl", "rb") as f:
+        with open("../model/final_xgb_model.pkl", "rb") as f:
             return pickle.load(f)
     except FileNotFoundError:
         st.error("⚠️ XGBoost model file not found. Please check the path: ../model/final_xgb_model.pkl")
@@ -1292,3 +1292,4 @@ with tab4:
     st.markdown("**Developed for HR Analytics and Workforce Planning**")
 
     st.markdown("**Developed by Sidrit Rrustemi and Viola Zeneli | SWE 3C**")
+
