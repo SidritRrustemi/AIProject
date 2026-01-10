@@ -148,7 +148,7 @@ st.markdown('<div class="sub-header">Predict employee turnover risk using machin
 def load_rf_model():
     """Load the Random Forest model we trained earlier"""
     try:
-        with open("../model/final_rf_model.pkl", "rb") as f:
+        with open("model/final_rf_model.pkl", "rb") as f:
             return pickle.load(f)
     except FileNotFoundError:
         st.error("⚠️ Random Forest model file not found. Please check the path: ../model/final_rf_model.pkl")
@@ -158,7 +158,7 @@ def load_rf_model():
 def load_xgb_model():
     """Load the XGBoost model - usually performs a bit better than RF"""
     try:
-        with open("../model/final_xgb_model.pkl", "rb") as f:
+        with open("model/final_xgb_model.pkl", "rb") as f:
             return pickle.load(f)
     except FileNotFoundError:
         st.error("⚠️ XGBoost model file not found. Please check the path: ../model/final_xgb_model.pkl")
@@ -168,7 +168,7 @@ def load_xgb_model():
 def load_scaler():
     """Load the scaler we fit during training - super important to use the SAME one!"""
     try:
-        with open("../model/scaler.pkl", "rb") as f:
+        with open("model/scaler.pkl", "rb") as f:
             return pickle.load(f)
     except FileNotFoundError:
         st.error("⚠️ Scaler file not found. Please check the path: ../model/scaler.pkl")
@@ -178,7 +178,7 @@ def load_scaler():
 def load_label_encoders():
     """Load the label encoders for categorical features - must match training exactly"""
     try:
-        with open("../model/label_encoders.pkl", "rb") as f:
+        with open("model/label_encoders.pkl", "rb") as f:
             return pickle.load(f)
     except FileNotFoundError:
         st.error("⚠️ Label encoders file not found. Please check the path: ../model/label_encoders.pkl")
@@ -188,7 +188,7 @@ def load_label_encoders():
 def load_feature_order():
     """Load the exact order of features from training - models are picky about this!"""
     try:
-        with open("../model/feature_order.pkl", "rb") as f:
+        with open("model/feature_order.pkl", "rb") as f:
             return pickle.load(f)
     except FileNotFoundError:
         st.error("⚠️ Feature order file not found. Please check the path: ../model/feature_order.pkl")
@@ -206,13 +206,13 @@ if None in [rf_model, xgb_model, scaler, label_encoders, feature_order]:
     st.error("⚠️ Critical files missing. Please ensure all model artifacts are saved:")
     st.code("""
 # In your training notebook, save these:
-with open('../model/scaler.pkl', 'wb') as f:
+with open('model/scaler.pkl', 'wb') as f:
     pickle.dump(scaler, f)
     
-with open('../model/label_encoders.pkl', 'wb') as f:
+with open('model/label_encoders.pkl', 'wb') as f:
     pickle.dump(label_encoders, f)
     
-with open('../model/feature_order.pkl', 'wb') as f:
+with open('model/feature_order.pkl', 'wb') as f:
     pickle.dump(X.columns.tolist(), f)
     """)
     st.stop()
@@ -224,7 +224,7 @@ with open('../model/feature_order.pkl', 'wb') as f:
 def load_dataset():
     """Load the original dataset for UI purposes (dropdowns, examples, etc.)"""
     try:
-        df = pd.read_csv('../data/HR-Employee-Attrition.csv')
+        df = pd.read_csv('data/HR-Employee-Attrition.csv')
         # Only keep valid attrition values
         df = df[df['Attrition'].isin(['Yes','No'])]
         return df
@@ -1290,4 +1290,5 @@ with tab4:
     
     st.markdown("---")
     st.markdown("**Developed for HR Analytics and Workforce Planning**")
+
     st.markdown("**Developed by Sidrit Rrustemi and Viola Zeneli | SWE 3C**")
