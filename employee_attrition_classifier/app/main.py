@@ -7,7 +7,6 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.metrics import confusion_matrix, classification_report, roc_auc_score, f1_score
-import os
 
 # Keep sklearn from cluttering our output with warnings
 warnings.filterwarnings('ignore', category=UserWarning)
@@ -100,6 +99,42 @@ st.markdown("""
         font-weight: bold;
         display: inline-block;
     }
+    .misclassified-badge {
+        background-color: #fff3cd;
+        color: #856404;
+        padding: 0.2rem 0.6rem;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        margin-left: 0.5rem;
+    }
+    .prediction-panel {
+        position: sticky;
+        top: 20px;
+        background: white;
+        padding: 1.5rem;
+        border-radius: 10px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        border: 1px solid #e0e0e0;
+    }
+    .employee-list {
+        max-height: 800px;
+        overflow-y: auto;
+        padding-right: 0.5rem;
+    }
+    .employee-list::-webkit-scrollbar {
+        width: 8px;
+    }
+    .employee-list::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+    .employee-list::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 10px;
+    }
+    .employee-list::-webkit-scrollbar-thumb:hover {
+        background: #555;
+    }
     </style>
 """, unsafe_allow_html=True)
 
@@ -111,78 +146,53 @@ st.markdown('<div class="sub-header">Predict employee turnover risk using machin
 # -----------------------------------------
 @st.cache_resource
 def load_rf_model():
-    """Load the Random Forest model"""
-    paths = ["model/final_rf_model.pkl", "../model/final_rf_model.pkl", "../../model/final_rf_model.pkl"]
-    for path in paths:
-        if os.path.exists(path):
-            try:
-                with open(path, "rb") as f:
-                    return pickle.load(f)
-            except Exception as e:
-                st.warning(f"Error loading RF model from {path}: {e}")
-                continue
-    st.error("⚠️ Random Forest model file not found. Tried: " + ", ".join(paths))
-    return None
+    """Load the Random Forest model we trained earlier"""
+    try:
+        with open("../model/final_rf_model.pkl", "rb") as f:
+            return pickle.load(f)
+    except FileNotFoundError:
+        st.error("⚠️ Random Forest model file not found. Please check the path: ../model/final_rf_model.pkl")
+        return None
 
 @st.cache_resource
 def load_xgb_model():
-    """Load the XGBoost model"""
-    paths = ["model/final_xgb_model.pkl", "../model/final_xgb_model.pkl", "../../model/final_xgb_model.pkl"]
-    for path in paths:
-        if os.path.exists(path):
-            try:
-                with open(path, "rb") as f:
-                    return pickle.load(f)
-            except Exception as e:
-                st.warning(f"Error loading XGB model from {path}: {e}")
-                continue
-    st.error("⚠️ XGBoost model file not found. Tried: " + ", ".join(paths))
-    return None
+    """Load the XGBoost model - usually performs a bit better than RF"""
+    try:
+        with open("../model/final_xgb_model.pkl", "rb") as f:
+            return pickle.load(f)
+    except FileNotFoundError:
+        st.error("⚠️ XGBoost model file not found. Please check the path: ../model/final_xgb_model.pkl")
+        return None
 
 @st.cache_resource
 def load_scaler():
-    """Load the scaler"""
-    paths = ["model/scaler.pkl", "../model/scaler.pkl", "../../model/scaler.pkl"]
-    for path in paths:
-        if os.path.exists(path):
-            try:
-                with open(path, "rb") as f:
-                    return pickle.load(f)
-            except Exception as e:
-                st.warning(f"Error loading scaler from {path}: {e}")
-                continue
-    st.error("⚠️ Scaler file not found. Tried: " + ", ".join(paths))
-    return None
+    """Load the scaler we fit during training - super important to use the SAME one!"""
+    try:
+        with open("../model/scaler.pkl", "rb") as f:
+            return pickle.load(f)
+    except FileNotFoundError:
+        st.error("⚠️ Scaler file not found. Please check the path: ../model/scaler.pkl")
+        return None
 
 @st.cache_resource
 def load_label_encoders():
-    """Load the label encoders"""
-    paths = ["model/label_encoders.pkl", "../model/label_encoders.pkl", "../../model/label_encoders.pkl"]
-    for path in paths:
-        if os.path.exists(path):
-            try:
-                with open(path, "rb") as f:
-                    return pickle.load(f)
-            except Exception as e:
-                st.warning(f"Error loading label encoders from {path}: {e}")
-                continue
-    st.error("⚠️ Label encoders file not found. Tried: " + ", ".join(paths))
-    return None
+    """Load the label encoders for categorical features - must match training exactly"""
+    try:
+        with open("../model/label_encoders.pkl", "rb") as f:
+            return pickle.load(f)
+    except FileNotFoundError:
+        st.error("⚠️ Label encoders file not found. Please check the path: ../model/label_encoders.pkl")
+        return None
 
 @st.cache_resource
 def load_feature_order():
-    """Load the feature order"""
-    paths = ["model/feature_order.pkl", "../model/feature_order.pkl", "../../model/feature_order.pkl"]
-    for path in paths:
-        if os.path.exists(path):
-            try:
-                with open(path, "rb") as f:
-                    return pickle.load(f)
-            except Exception as e:
-                st.warning(f"Error loading feature order from {path}: {e}")
-                continue
-    st.error("⚠️ Feature order file not found. Tried: " + ", ".join(paths))
-    return None
+    """Load the exact order of features from training - models are picky about this!"""
+    try:
+        with open("../model/feature_order.pkl", "rb") as f:
+            return pickle.load(f)
+    except FileNotFoundError:
+        st.error("⚠️ Feature order file not found. Please check the path: ../model/feature_order.pkl")
+        return None
 
 # Load all the artifacts we need
 rf_model = load_rf_model()
@@ -193,32 +203,16 @@ feature_order = load_feature_order()
 
 # Make sure everything loaded successfully before continuing
 if None in [rf_model, xgb_model, scaler, label_encoders, feature_order]:
-    st.error("⚠️ Critical files missing. Please ensure all model artifacts are saved in the `model/` folder:")
+    st.error("⚠️ Critical files missing. Please ensure all model artifacts are saved:")
     st.code("""
-# Required files structure:
-model/
-├── final_rf_model.pkl
-├── final_xgb_model.pkl
-├── scaler.pkl
-├── label_encoders.pkl
-└── feature_order.pkl
-
 # In your training notebook, save these:
-import pickle
-
-with open('model/final_rf_model.pkl', 'wb') as f:
-    pickle.dump(rf_model, f)
-    
-with open('model/final_xgb_model.pkl', 'wb') as f:
-    pickle.dump(xgb_model, f)
-
-with open('model/scaler.pkl', 'wb') as f:
+with open('../model/scaler.pkl', 'wb') as f:
     pickle.dump(scaler, f)
     
-with open('model/label_encoders.pkl', 'wb') as f:
+with open('../model/label_encoders.pkl', 'wb') as f:
     pickle.dump(label_encoders, f)
     
-with open('model/feature_order.pkl', 'wb') as f:
+with open('../model/feature_order.pkl', 'wb') as f:
     pickle.dump(X.columns.tolist(), f)
     """)
     st.stop()
@@ -228,26 +222,22 @@ with open('model/feature_order.pkl', 'wb') as f:
 # -----------------------------------------
 @st.cache_data
 def load_dataset():
-    """Load the original dataset for UI purposes"""
-    paths = ["data/HR-Employee-Attrition.csv", "../data/HR-Employee-Attrition.csv", "../../data/HR-Employee-Attrition.csv"]
-    for path in paths:
-        if os.path.exists(path):
-            try:
-                df = pd.read_csv(path)
-                df = df[df['Attrition'].isin(['Yes','No'])]
-                return df
-            except Exception as e:
-                st.warning(f"Error loading dataset from {path}: {e}")
-                continue
-    st.error("⚠️ Dataset file not found. Tried: " + ", ".join(paths))
-    return None
+    """Load the original dataset for UI purposes (dropdowns, examples, etc.)"""
+    try:
+        df = pd.read_csv('../data/HR-Employee-Attrition.csv')
+        # Only keep valid attrition values
+        df = df[df['Attrition'].isin(['Yes','No'])]
+        return df
+    except FileNotFoundError:
+        st.error("⚠️ Dataset file not found. Please check the path: ../data/HR-Employee-Attrition.csv")
+        return None
 
 dataset = load_dataset()
 
 if dataset is None:
     st.stop()
 
-# Employee examples for testing
+# Pre-configured employee examples for testing
 EXAMPLES = {
     # Four employees who stayed (both models got it right)
     "Employee 1": {
@@ -288,7 +278,6 @@ EXAMPLES = {
         "YearsSinceLastPromotion": 7,
         "YearsWithCurrManager": 7
     },
-    
     "Employee 2": {
         "actual": "No",
         "description": "35-year-old research scientist with strong engagement and excellent training",
@@ -327,7 +316,6 @@ EXAMPLES = {
         "YearsSinceLastPromotion": 0,
         "YearsWithCurrManager": 7
     },
-    
     "Employee 3": {
         "actual": "No",
         "description": "35-year-old research scientist with strong tenure and work-life balance",
@@ -366,7 +354,6 @@ EXAMPLES = {
         "YearsSinceLastPromotion": 1,
         "YearsWithCurrManager": 10
     },
-    
     "Employee 4": {
         "actual": "No",
         "description": "39-year-old research scientist with excellent work environment and high satisfaction",
@@ -405,48 +392,44 @@ EXAMPLES = {
         "YearsSinceLastPromotion": 5,
         "YearsWithCurrManager": 9
     },
-    
-    # Fifth employee - Both models got it wrong
     "Employee 5": {
         "actual": "Yes",
-        "description": "31-year-old manufacturing director with overtime and far commute - Both models missed",
+        "description": "31-year-old manufacturing director with overtime, far commute, and 6-year promotion gap - Both models missed",
         "Age": 31,
         "BusinessTravel": "Travel_Rarely",
-        "DailyRate": 542,
-        "Department": "Sales",
-        "DistanceFromHome": 20,
-        "Education": 3,
-        "EducationField": "Life Sciences",
+        "DailyRate": 330,
+        "Department": "Research & Development",
+        "DistanceFromHome": 22,
+        "Education": 4,
+        "EducationField": "Medical",
         "EmployeeCount": 1,
-        "EmployeeNumber": 175,
-        "EnvironmentSatisfaction": 2,
-        "Gender": "Female",
-        "HourlyRate": 71,
-        "JobInvolvement": 1,
+        "EmployeeNumber": 1389,
+        "EnvironmentSatisfaction": 4,
+        "Gender": "Male",
+        "HourlyRate": 98,
+        "JobInvolvement": 3,
         "JobLevel": 2,
-        "JobRole": "Sales Executive",
+        "JobRole": "Manufacturing Director",
         "JobSatisfaction": 3,
         "MaritalStatus": "Married",
-        "MonthlyIncome": 4559,
-        "MonthlyRate": 24788,
-        "NumCompaniesWorked": 3,
+        "MonthlyIncome": 6179,
+        "MonthlyRate": 21057,
+        "NumCompaniesWorked": 1,
         "Over18": "Y",
         "OverTime": "Yes",
-        "PercentSalaryHike": 11,
+        "PercentSalaryHike": 15,
         "PerformanceRating": 3,
-        "RelationshipSatisfaction": 3,
+        "RelationshipSatisfaction": 4,
         "StandardHours": 80,
-        "StockOptionLevel": 1,
-        "TotalWorkingYears": 4,
-        "TrainingTimesLastYear": 2,
-        "WorkLifeBalance": 3,
-        "YearsAtCompany": 2,
+        "StockOptionLevel": 2,
+        "TotalWorkingYears": 10,
+        "TrainingTimesLastYear": 3,
+        "WorkLifeBalance": 2,
+        "YearsAtCompany": 10,
         "YearsInCurrentRole": 2,
-        "YearsSinceLastPromotion": 2,
-        "YearsWithCurrManager": 2
+        "YearsSinceLastPromotion": 6,
+        "YearsWithCurrManager": 7
     },
-    
-    # Four employees who left (both models correctly predicted)
     "Employee 6": {
         "actual": "Yes",
         "description": "33-year-old researcher with very poor environment, overtime, and 9-year promotion gap",
@@ -485,7 +468,6 @@ EXAMPLES = {
         "YearsSinceLastPromotion": 9,
         "YearsWithCurrManager": 7
     },
-    
     "Employee 7": {
         "actual": "Yes",
         "description": "26-year-old researcher with poor environment, overtime, and job-hopping history",
@@ -524,7 +506,6 @@ EXAMPLES = {
         "YearsSinceLastPromotion": 1,
         "YearsWithCurrManager": 2
     },
-    
     "Employee 8": {
         "actual": "Yes",
         "description": "25-year-old sales rep with very poor environment, minimal experience, overtime, and distant location",
@@ -563,8 +544,6 @@ EXAMPLES = {
         "YearsSinceLastPromotion": 1,
         "YearsWithCurrManager": 0
     },
-    
-    # Ninth employee - RF missed but XGB caught
     "Employee 9": {
         "actual": "No",
         "description": "40-year-old manufacturing director with overtime and low stock options - RF flagged risk, XGB correctly identified retention",
@@ -603,8 +582,6 @@ EXAMPLES = {
         "YearsSinceLastPromotion": 3,
         "YearsWithCurrManager": 3
     },
-    
-    # Tenth employee - Another LEFT case
     "Employee 10": {
         "actual": "Yes",
         "description": "25-year-old sales rep with very poor environment and low satisfaction across multiple dimensions",
@@ -1300,9 +1277,4 @@ with tab4:
     
     st.markdown("---")
     st.markdown("**Developed for HR Analytics and Workforce Planning**")
-
     st.markdown("**Developed by Sidrit Rrustemi and Viola Zeneli | SWE 3C**")
-
-
-
-
