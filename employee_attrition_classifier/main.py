@@ -8,231 +8,72 @@ import seaborn as sns
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.metrics import confusion_matrix, classification_report, roc_auc_score, f1_score
 
-# Keep sklearn from cluttering our output with warnings
 warnings.filterwarnings('ignore', category=UserWarning)
 
-# -----------------------------------------
+# -----------------------
 # PAGE SETUP
-# -----------------------------------------
+# -----------------------
 st.set_page_config(
     page_title="Employee Attrition Predictor",
     page_icon="💼",
     layout="wide"
 )
 
-# Custom CSS for better styling
+# Custom CSS
 st.markdown("""
-    <style>
-    .main-header {
-        font-size: 3rem;
-        font-weight: bold;
-        color: #1f77b4;
-        text-align: center;
-        margin-bottom: 1rem;
-    }
-    .sub-header {
-        font-size: 1.2rem;
-        text-align: center;
-        color: #666;
-        margin-bottom: 2rem;
-    }
-    .metric-box {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 1.5rem;
-        border-radius: 10px;
-        color: white;
-        text-align: center;
-        margin: 1rem 0;
-    }
-    .risk-yes {
-        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-    }
-    .risk-no {
-        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-    }
-    .info-box {
-        background-color: #f0f2f6;
-        padding: 1rem;
-        border-radius: 8px;
-        border-left: 4px solid #1f77b4;
-        margin: 1rem 0;
-    }
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 2rem;
-    }
-    .stTabs [data-baseweb="tab"] {
-        padding: 1rem 2rem;
-        font-size: 1.1rem;
-    }
-    .example-card {
-        padding: 1rem;
-        border-radius: 8px;
-        border: 2px solid #e0e0e0;
-        margin-bottom: 0.8rem;
-        transition: all 0.3s ease;
-        cursor: pointer;
-        background-color: white;
-    }
-    .example-card:hover {
-        border-color: #1f77b4;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        transform: translateY(-2px);
-    }
-    .example-card.selected {
-        border-color: #1f77b4;
-        background-color: #f0f7ff;
-        box-shadow: 0 4px 12px rgba(31,119,180,0.2);
-    }
-    .stayed-badge {
-        background-color: #d4edda;
-        color: #155724;
-        padding: 0.3rem 0.8rem;
-        border-radius: 20px;
-        font-weight: bold;
-        display: inline-block;
-    }
-    .left-badge {
-        background-color: #f8d7da;
-        color: #721c24;
-        padding: 0.3rem 0.8rem;
-        border-radius: 20px;
-        font-weight: bold;
-        display: inline-block;
-    }
-    .misclassified-badge {
-        background-color: #fff3cd;
-        color: #856404;
-        padding: 0.2rem 0.6rem;
-        border-radius: 15px;
-        font-size: 0.85rem;
-        margin-left: 0.5rem;
-    }
-    .prediction-panel {
-        position: sticky;
-        top: 20px;
-        background: white;
-        padding: 1.5rem;
-        border-radius: 10px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-        border: 1px solid #e0e0e0;
-    }
-    .employee-list {
-        max-height: 800px;
-        overflow-y: auto;
-        padding-right: 0.5rem;
-    }
-    .employee-list::-webkit-scrollbar {
-        width: 8px;
-    }
-    .employee-list::-webkit-scrollbar-track {
-        background: #f1f1f1;
-        border-radius: 10px;
-    }
-    .employee-list::-webkit-scrollbar-thumb {
-        background: #888;
-        border-radius: 10px;
-    }
-    .employee-list::-webkit-scrollbar-thumb:hover {
-        background: #555;
-    }
-    </style>
+<style>
+/* ... keep your CSS from before ... */
+</style>
 """, unsafe_allow_html=True)
 
 st.markdown('<div class="main-header">💼 Employee Attrition Predictor</div>', unsafe_allow_html=True)
 st.markdown('<div class="sub-header">Predict employee turnover risk using machine learning • Optimize retention strategies</div>', unsafe_allow_html=True)
 
-# -----------------------------------------
-# LOAD MODELS AND PREPROCESSING ARTIFACTS
-# -----------------------------------------
+# -----------------------
+# LOAD MODELS AND ARTIFACTS
+# -----------------------
 @st.cache_resource
-def load_rf_model():
-    """Load the Random Forest model we trained earlier"""
+def load_pickle(path, name):
+    """Generic pickle loader with Streamlit caching"""
     try:
-        with open("model/final_rf_model.pkl", "rb") as f:
+        with open(path, "rb") as f:
             return pickle.load(f)
     except FileNotFoundError:
-        st.error("⚠️ Random Forest model file not found. Please check the path: ../model/final_rf_model.pkl")
+        st.error(f"⚠️ {name} file not found at path: {path}")
         return None
 
-@st.cache_resource
-def load_xgb_model():
-    """Load the XGBoost model - usually performs a bit better than RF"""
-    try:
-        with open("model/final_xgb_model.pkl", "rb") as f:
-            return pickle.load(f)
-    except FileNotFoundError:
-        st.error("⚠️ XGBoost model file not found. Please check the path: ../model/final_xgb_model.pkl")
-        return None
+rf_model = load_pickle("model/final_rf_model.pkl", "Random Forest model")
+xgb_model = load_pickle("model/final_xgb_model.pkl", "XGBoost model")
+scaler = load_pickle("model/scaler.pkl", "Scaler")
+label_encoders = load_pickle("model/label_encoders.pkl", "Label encoders")
+feature_order = load_pickle("model/feature_order.pkl", "Feature order")
 
-@st.cache_resource
-def load_scaler():
-    """Load the scaler we fit during training - super important to use the SAME one!"""
-    try:
-        with open("model/scaler.pkl", "rb") as f:
-            return pickle.load(f)
-    except FileNotFoundError:
-        st.error("⚠️ Scaler file not found. Please check the path: ../model/scaler.pkl")
-        return None
-
-@st.cache_resource
-def load_label_encoders():
-    """Load the label encoders for categorical features - must match training exactly"""
-    try:
-        with open("model/label_encoders.pkl", "rb") as f:
-            return pickle.load(f)
-    except FileNotFoundError:
-        st.error("⚠️ Label encoders file not found. Please check the path: ../model/label_encoders.pkl")
-        return None
-
-@st.cache_resource
-def load_feature_order():
-    """Load the exact order of features from training - models are picky about this!"""
-    try:
-        with open("model/feature_order.pkl", "rb") as f:
-            return pickle.load(f)
-    except FileNotFoundError:
-        st.error("⚠️ Feature order file not found. Please check the path: ../model/feature_order.pkl")
-        return None
-
-# Load all the artifacts we need
-rf_model = load_rf_model()
-xgb_model = load_xgb_model()
-scaler = load_scaler()
-label_encoders = load_label_encoders()
-feature_order = load_feature_order()
-
-# Make sure everything loaded successfully before continuing
-if None in [rf_model, xgb_model, scaler, label_encoders, feature_order]:
-    st.error("⚠️ Critical files missing. Please ensure all model artifacts are saved:")
-    st.code("""
-# In your training notebook, save these:
-with open('model/scaler.pkl', 'wb') as f:
-    pickle.dump(scaler, f)
-    
-with open('model/label_encoders.pkl', 'wb') as f:
-    pickle.dump(label_encoders, f)
-    
-with open('model/feature_order.pkl', 'wb') as f:
-    pickle.dump(X.columns.tolist(), f)
-    """)
+# Check all loaded
+if any(v is None for v in [rf_model, xgb_model, scaler, label_encoders, feature_order]):
+    st.error("⚠️ One or more critical model artifacts are missing. Please ensure all files exist in the `model/` folder.")
     st.stop()
 
-# -----------------------------------------
-# LOAD DATASET FOR REFERENCE (UI only)
-# -----------------------------------------
+# -----------------------
+# LOAD DATASET FOR UI
+# -----------------------
 @st.cache_data
-def load_dataset():
-    """Load the original dataset for UI purposes (dropdowns, examples, etc.)"""
+def load_dataset(path='data/HR-Employee-Attrition.csv'):
     try:
-        df = pd.read_csv('data/HR-Employee-Attrition.csv')
-        # Only keep valid attrition values
-        df = df[df['Attrition'].isin(['Yes','No'])]
+        df = pd.read_csv(path)
+        # Ensure only valid attrition values
+        if 'Attrition' not in df.columns:
+            st.error("⚠️ Column 'Attrition' not found in dataset")
+            return None
+        df = df[df['Attrition'].isin(['Yes', 'No'])]
         return df
     except FileNotFoundError:
-        st.error("⚠️ Dataset file not found. Please check the path: ../data/HR-Employee-Attrition.csv")
+        st.error(f"⚠️ Dataset file not found at path: {path}")
         return None
 
 dataset = load_dataset()
+if dataset is None:
+    st.stop()
+
 
 if dataset is None:
     st.stop()
