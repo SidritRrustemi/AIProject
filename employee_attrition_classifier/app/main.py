@@ -148,7 +148,7 @@ st.markdown('<div class="sub-header">Predict employee turnover risk using machin
 def load_rf_model():
     """Load the Random Forest model we trained earlier"""
     try:
-        with open("model/final_rf_model.pkl", "rb") as f:
+        with open("../model/final_rf_model.pkl", "rb") as f:
             return pickle.load(f)
     except FileNotFoundError:
         st.error("⚠️ Random Forest model file not found. Please check the path: ../model/final_rf_model.pkl")
@@ -1292,5 +1292,6 @@ with tab4:
     st.markdown("**Developed for HR Analytics and Workforce Planning**")
 
     st.markdown("**Developed by Sidrit Rrustemi and Viola Zeneli | SWE 3C**")
+
 
 
